@@ -7,7 +7,7 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o server main.go 
+RUN CGO_ENABLED=0 GOOS=linux go build -o server .
 
 # ---- Run stage ----
 FROM alpine:3.20 

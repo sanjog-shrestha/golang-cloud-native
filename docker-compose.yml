@@ -6,4 +6,10 @@ services:
     container_name: cloud-native-api
     ports:
       - "8080:8080"
+    environment:
+      PORT: "8080"
+      LOG_LEVEL: "debug"
+      READ_TIMEOUT: "5s"
+      WRITE_TIMEOUT: "10s"
+      SHUTDOWN_WAIT: "10s"
     restart: unless-stopped
