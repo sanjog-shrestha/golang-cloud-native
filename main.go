@@ -13,8 +13,9 @@ import (
 )
 
 type HealthResponse struct {
-	Status string    `json:"status"`
-	Time   time.Time `json:"Time"`
+	Status    string    `json:"status"`
+	Time      time.Time `json:"Time"`
+	RequestID string    `json:"request_id"`
 }
 
 func setupLogger(level string) *slog.Logger {
@@ -34,22 +35,16 @@ func setupLogger(level string) *slog.Logger {
 	return slog.New(handler)
 }
 
-func healthHandler(logger *slog.Logger) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		resp := HealthResponse{
-			Status: "ok",
-			Time:   time.Now().UTC(),
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(resp)
-
-		logger.Debug("health check served",
-			slog.String("path", r.URL.Path),
-			slog.String("remote_addr", r.RemoteAddr),
-		)
+func healthHandler(w http.ResponseWriter, r *http.Request) {
+	resp := HealthResponse{
+		Status:    "ok",
+		Time:      time.Now().UTC(),
+		RequestID: GetRequestID(r.Context()),
 	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(resp)
 }
 
 func main() {
@@ -57,11 +52,17 @@ func main() {
 	logger := setupLogger(cfg.LogLevel)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", healthHandler(logger))
+	mux.HandleFunc("/health", healthHandler)
+
+	handler := chain(mux,
+		Recover(logger),
+		RequestID(),
+		Logging(logger),
+	)
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      mux,
+		Handler:      handler,
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,
 	}
