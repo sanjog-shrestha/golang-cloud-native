@@ -50,13 +50,16 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 func main() {
 	cfg := LoadConfig()
 	logger := setupLogger(cfg.LogLevel)
+	metrics := NewMetrics()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", healthHandler)
+	mux.Handle("/metrics", metrics.Handler())
 
 	handler := chain(mux,
 		Recover(logger),
 		RequestID(),
+		metrics.InstrumentMiddleware(),
 		Logging(logger),
 	)
 
